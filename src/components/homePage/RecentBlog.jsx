@@ -1,5 +1,5 @@
 import { getPublishedBlogs } from "@/services/apis/blogApi";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { BlogCardList } from "@/components/homePage/BlogCardList";
 import { useNavigate } from "react-router-dom";
@@ -34,10 +34,27 @@ const tags = [
   },
 ];
 
+const getRandomSuggestedBlogs = (blogs) => {
+  const availableBlogs = Array.isArray(blogs)
+    ? blogs.filter((blogItem) => blogItem?._id && blogItem.title)
+    : [];
+
+  for (let index = availableBlogs.length - 1; index > 0; index -= 1) {
+    const randomIndex = Math.floor(Math.random() * (index + 1));
+    [availableBlogs[index], availableBlogs[randomIndex]] = [
+      availableBlogs[randomIndex],
+      availableBlogs[index],
+    ];
+  }
+
+  return availableBlogs.slice(0, 4);
+};
+
 export const RecentBlog = () => {
   const { blog, loading } = useSelector((store) => store.blog);
   const navigate = useNavigate();
   const dispatch = useDispatch();
+  const [suggestedBlogs, setSuggestedBlogs] = useState([]);
 
   useEffect(() => {
     const fetchPublishedBlogs = async () => {
@@ -48,6 +65,7 @@ export const RecentBlog = () => {
 
         if (res.data.success) {
           dispatch(setBlog(res.data.blogs));
+          setSuggestedBlogs(getRandomSuggestedBlogs(res.data.blogs));
         }
       } catch (error) {
         toast.error(
@@ -133,19 +151,23 @@ export const RecentBlog = () => {
           <div className="mt-8">
             <h2 className="text-xl font-semibold mb-3">Suggested Blogs</h2>
             <ul className="space-y-3">
-              {[
-                "10 Tips to Master React",
-                "Understanding Tailwind CSS",
-                "Improve SEO in 2026",
-                "Easy learn Express.js",
-              ].map((title, idx) => (
-                <li
-                  key={idx}
-                  className="text-sm dark:text-gray-100 hover:text-red-500 hover:underline transition-colors cursor-pointer"
-                >
-                  {title}
+              {loading ? null : suggestedBlogs.length > 0 ? (
+                suggestedBlogs.map((suggestedBlog) => (
+                  <li key={suggestedBlog._id}>
+                    <button
+                      type="button"
+                      onClick={() => navigate(`/blogs/${suggestedBlog._id}`)}
+                      className="w-full text-left text-sm dark:text-gray-100 hover:text-red-500 hover:underline transition-colors cursor-pointer"
+                    >
+                      {suggestedBlog.title}
+                    </button>
+                  </li>
+                ))
+              ) : (
+                <li className="text-sm text-gray-500 dark:text-gray-400">
+                  No published blogs to suggest yet.
                 </li>
-              ))}
+              )}
             </ul>
           </div>
         </div>
